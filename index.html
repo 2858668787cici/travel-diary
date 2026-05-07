@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>旅游记录簿</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div id="app">
+        <!-- 主页 -->
+        <div id="home-page" class="page active">
+            <header class="app-header">
+                <h1><i class="fas fa-map-marked-alt"></i> 旅游记录簿</h1>
+                <div class="header-actions">
+                    <button class="btn-icon" onclick="exportData()" title="导出数据">
+                        <i class="fas fa-download"></i>
+                    </button>
+                    <button class="btn-icon" onclick="showImportModal()" title="导入数据">
+                        <i class="fas fa-upload"></i>
+                    </button>
+                    <button class="btn-primary" onclick="showAddTripModal()">
+                        <i class="fas fa-plus"></i> 新增旅游
+                    </button>
+                </div>
+            </header>
+
+            <div class="stats-overview">
+                <div class="stat-card">
+                    <i class="fas fa-plane"></i>
+                    <div class="stat-info">
+                        <span class="stat-number" id="total-trips">0</span>
+                        <span class="stat-label">次旅游</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <i class="fas fa-wallet"></i>
+                    <div class="stat-info">
+                        <span class="stat-number" id="total-spent">¥0</span>
+                        <span class="stat-label">总花费</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <i class="fas fa-users"></i>
+                    <div class="stat-info">
+                        <span class="stat-number" id="total-people">0</span>
+                        <span class="stat-label">总人次</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chart-section">
+                <h2><i class="fas fa-chart-pie"></i> 旅游花费分布</h2>
+                <div class="chart-container">
+                    <canvas id="overview-chart"></canvas>
+                </div>
+            </div>
+
+            <div class="trips-section">
+                <h2><i class="fas fa-list"></i> 我的旅游记录</h2>
+                <div id="trips-list" class="trips-list">
+                    <!-- 旅游记录将在这里动态生成 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 详情页 -->
+        <div id="detail-page" class="page">
+            <header class="page-header">
+                <button class="btn-back" onclick="showHomePage()">
+                    <i class="fas fa-arrow-left"></i> 返回
+                </button>
+                <h2 id="trip-title">旅游详情</h2>
+                <button class="btn-icon" onclick="showAddExpenseModal()">
+                    <i class="fas fa-plus-circle"></i>
+                </button>
+            </header>
+
+            <div class="trip-info-card">
+                <div class="trip-info-header">
+                    <div class="trip-destination">
+                        <i class="fas fa-map-marker-alt"></i>
+                        <span id="detail-destination"></span>
+                    </div>
+                    <div class="trip-date">
+                        <i class="fas fa-calendar"></i>
+                        <span id="detail-date"></span>
+                    </div>
+                </div>
+                <div class="trip-info-stats">
+                    <div class="info-item">
+                        <i class="fas fa-users"></i>
+                        <span id="detail-people"></span> 人
+                    </div>
+                    <div class="info-item">
+                        <i class="fas fa-coins"></i>
+                        总计 <span id="detail-total" class="highlight"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="detail-charts">
+                <div class="chart-card">
+                    <h3><i class="fas fa-chart-bar"></i> 分类统计</h3>
+                    <div class="chart-wrapper">
+                        <canvas id="category-chart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3><i class="fas fa-chart-line"></i> 每日花费趋势</h3>
+                    <div class="chart-wrapper">
+                        <canvas id="daily-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="expenses-section">
+                <h3><i class="fas fa-receipt"></i> 花销记录</h3>
+                <div id="expenses-list" class="expenses-list">
+                    <!-- 花销记录将在这里动态生成 -->
+                </div>
+            </div>
+
+            <div class="photos-section">
+                <h3><i class="fas fa-images"></i> 精彩瞬间</h3>
+                <div id="photos-grid" class="photos-grid">
+                    <!-- 照片将在这里动态生成 -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 添加旅游模态框 -->
+    <div id="add-trip-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-suitcase"></i> 新增旅游记录</h3>
+                <button class="btn-close" onclick="closeModal('add-trip-modal')">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="add-trip-form" onsubmit="saveTrip(event)">
+                <div class="form-group">
+                    <label><i class="fas fa-map-marker-alt"></i> 旅游地点</label>
+                    <input type="text" id="trip-destination" required placeholder="例如：云南大理">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label><i class="fas fa-calendar-alt"></i> 开始日期</label>
+                        <input type="date" id="trip-start-date" required>
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-calendar-check"></i> 结束日期</label>
+                        <input type="date" id="trip-end-date" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-users"></i> 旅游人数</label>
+                    <input type="number" id="trip-people" min="1" required placeholder="人数">
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-image"></i> 封面图片</label>
+                    <div class="image-upload">
+                        <input type="file" id="trip-cover" accept="image/*" onchange="previewImage(this, 'cover-preview')">
+                        <div class="upload-placeholder">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            <span>点击上传封面图</span>
+                        </div>
+                        <img id="cover-preview" class="image-preview" style="display: none;">
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn-secondary" onclick="closeModal('add-trip-modal')">取消</button>
+                    <button type="submit" class="btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 添加花销模态框 -->
+    <div id="add-expense-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-receipt"></i> 新增花销</h3>
+                <button class="btn-close" onclick="closeModal('add-expense-modal')">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="add-expense-form" onsubmit="saveExpense(event)">
+                <div class="form-group">
+                    <label><i class="fas fa-tag"></i> 花销类别</label>
+                    <select id="expense-category" required>
+                        <option value="">选择类别</option>
+                        <option value="交通">🚗 交通</option>
+                        <option value="住宿">🏨 住宿</option>
+                        <option value="餐饮">🍜 餐饮</option>
+                        <option value="门票">🎫 门票</option>
+                        <option value="购物">🛍️ 购物</option>
+                        <option value="娱乐">🎮 娱乐</option>
+                        <option value="其他">📦 其他</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-sticky-note"></i> 备注</label>
+                    <input type="text" id="expense-note" placeholder="例如：高铁票、酒店住宿">
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-coins"></i> 金额</label>
+                    <input type="number" id="expense-amount" min="0" step="0.01" required placeholder="金额">
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-calendar"></i> 日期</label>
+                    <input type="date" id="expense-date" required>
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-image"></i> 上传图片</label>
+                    <div class="image-upload">
+                        <input type="file" id="expense-image" accept="image/*" onchange="previewImage(this, 'expense-preview')">
+                        <div class="upload-placeholder">
+                            <i class="fas fa-camera"></i>
+                            <span>点击上传图片</span>
+                        </div>
+                        <img id="expense-preview" class="image-preview" style="display: none;">
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn-secondary" onclick="closeModal('add-expense-modal')">取消</button>
+                    <button type="submit" class="btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 图片查看器 -->
+    <div id="image-viewer" class="image-viewer" onclick="closeImageViewer()">
+        <img id="viewer-image" src="" alt="查看图片">
+        <button class="viewer-close"><i class="fas fa-times"></i></button>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
